@@ -1,0 +1,71 @@
+name: Sync demos from server
+
+# Runs every hour (and whenever you press "Run workflow" on the Actions tab).
+# Downloads finished GOTV demos from the ZAP server, uploads them to this repo's
+# Releases, then deletes them from the server so it never fills up.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-demos
+  cancel-in-progress: false
+
+env:
+  SFTP_HOST: 51.161.219.145
+  SFTP_PORT: "22"
+  DEMO_PATH: counter-strike-global-offensive/csgo/logs/demos
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Download finished demos
+        env:
+          SFTP_USER: ${{ secrets.ZAP_SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.ZAP_SFTP_PASSWORD }}
+        run: |
+          mkdir -p incoming
+          # --older-than skips the demo that is still being recorded
+          lftp -p "$SFTP_PORT" -u "$SFTP_USER" --env-password "sftp://$SFTP_HOST" -e "
+            set sftp:auto-confirm yes;
+            set net:max-retries 2;
+            mirror --older-than=now-15minutes --no-recursion --include-glob '*.dem' '$DEMO_PATH' incoming;
+            bye"
+          ls -la incoming
+
+      - name: Upload to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(incoming/*.dem)
+          if [ ${#files[@]} -eq 0 ]; then echo "No new demos"; exit 0; fi
+          for f in "${files[@]}"; do
+            name=$(basename "$f")
+            d=$(grep -oE '20[0-9]{2}-?[0-9]{2}-?[0-9]{2}' <<<"$name" | head -1 | tr -d -)
+            if [ -n "$d" ]; then day="${d:0:4}-${d:4:2}-${d:6:2}"; else day=$(date -u +%F); fi
+            tag="demos-$day"
+            gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+              gh release create "$tag" -R "$GITHUB_REPOSITORY" --title "Demos $day" --notes "GOTV demos recorded on $day"
+            gh release upload "$tag" "$f" -R "$GITHUB_REPOSITORY" --clobber
+            echo "$name" >> uploaded.txt
+          done
+
+      - name: Delete uploaded demos from the server
+        if: hashFiles('uploaded.txt') != ''
+        env:
+          SFTP_USER: ${{ secrets.ZAP_SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.ZAP_SFTP_PASSWORD }}
+        run: |
+          cmds="set sftp:auto-confirm yes;"
+          while read -r n; do cmds="$cmds rm -f '$DEMO_PATH/$n';"; done < uploaded.txt
+          lftp -p "$SFTP_PORT" -u "$SFTP_USER" --env-password "sftp://$SFTP_HOST" -e "$cmds bye"
+          echo "Removed $(wc -l < uploaded.txt) demo(s) from the server"
