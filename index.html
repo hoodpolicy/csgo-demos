@@ -3,59 +3,244 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Only popping au server · Demos</title>
+<title>Only popping au · Demos</title>
 <style>
-  :root { --bg:#0f1115; --card:#171a21; --line:#262b36; --text:#e7e9ee; --muted:#8b93a7; --accent:#f5a524; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  main { max-width: 900px; margin: 0 auto; padding: 40px 20px 60px; }
-  h1 { margin:0 0 4px; font-size: 28px; }
-  .sub { color:var(--muted); margin:0 0 28px; }
-  .sub code { background:var(--card); padding:2px 6px; border-radius:4px; }
-  input { width:100%; padding:10px 12px; margin-bottom:20px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--text); font-size:15px; }
-  h2 { font-size:15px; color:var(--accent); margin:28px 0 8px; text-transform:uppercase; letter-spacing:.06em; }
-  .row { display:flex; align-items:center; gap:12px; padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:8px; margin-bottom:6px; }
-  .name { flex:1; min-width:0; }
-  .map { font-weight:600; }
-  .meta { color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
-  a.dl { flex-shrink:0; background:var(--accent); color:#111; text-decoration:none; font-weight:600; padding:7px 14px; border-radius:6px; }
-  a.dl:hover { filter:brightness(1.1); }
-  .empty { color:var(--muted); padding:30px 0; }
-  footer { color:var(--muted); font-size:13px; margin-top:40px; }
+  :root {
+    --bg:#0b0d10; --panel:#12151a; --card:#161a20; --line:#232831; --line2:#2e3540;
+    --text:#e9ecf1; --muted:#8a93a3; --dim:#5d6676;
+    --accent:#f5a524; --accent-ink:#1a1204; --ct:#5b9bff; --t:#e8b04b; --good:#3fcf8e;
+  }
+  * { box-sizing:border-box; }
+  html { color-scheme: dark; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  a { color:inherit; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
+
+  header { border-bottom:1px solid var(--line); background:linear-gradient(180deg,#14100a 0%, var(--bg) 100%); }
+  .hero { padding:44px 0 28px; display:flex; flex-wrap:wrap; gap:24px; align-items:flex-end; justify-content:space-between; }
+  .tag { display:inline-flex; align-items:center; gap:8px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:600; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 0 4px #3fcf8e22; }
+  h1 { margin:10px 0 6px; font-size:34px; line-height:1.1; letter-spacing:-.02em; }
+  .lede { margin:0; color:var(--muted); max-width:520px; }
+  .server { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; min-width:260px; }
+  .server .label { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+  .server .addr { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:15px; margin:4px 0 12px; }
+  .btns { display:flex; gap:8px; }
+  .btn { appearance:none; border:1px solid var(--line2); background:var(--card); color:var(--text); font:inherit; font-size:13px; font-weight:600; padding:8px 12px; border-radius:8px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover { border-color:#3c4554; background:#1b2028; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .btn.primary:hover { filter:brightness(1.08); }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; padding:22px 0 6px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .stat .n { font-size:24px; font-weight:700; letter-spacing:-.01em; }
+  .stat .l { font-size:12px; color:var(--muted); }
+
+  .controls { position:sticky; top:0; z-index:5; background:var(--bg); padding:14px 0; border-bottom:1px solid var(--line); }
+  .search { width:100%; padding:11px 14px; border-radius:10px; border:1px solid var(--line2); background:var(--panel); color:var(--text); font:inherit; }
+  .search:focus { outline:none; border-color:var(--accent); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .chip { border:1px solid var(--line2); background:transparent; color:var(--muted); font:inherit; font-size:13px; padding:5px 12px; border-radius:999px; cursor:pointer; }
+  .chip:hover { color:var(--text); }
+  .chip.on { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; }
+
+  main { padding:8px 0 60px; }
+  .day { margin:26px 0 10px; display:flex; align-items:baseline; gap:10px; }
+  .day h2 { margin:0; font-size:15px; font-weight:700; }
+  .day span { color:var(--dim); font-size:13px; }
+
+  .demo { display:grid; grid-template-columns:64px 1fr auto; gap:14px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:8px; transition:border-color .15s; }
+  .demo:hover { border-color:var(--line2); }
+  .thumb { width:64px; height:48px; border-radius:8px; display:grid; place-items:center; font-weight:800; font-size:13px; letter-spacing:.02em; color:#0b0d10; }
+  .info { min-width:0; }
+  .map { font-weight:700; font-size:16px; }
+  .meta { color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; gap:4px 12px; }
+  .file { color:var(--dim); font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .actions { display:flex; gap:8px; }
+  .new { display:inline-block; font-size:11px; font-weight:700; color:var(--accent-ink); background:var(--good); border-radius:4px; padding:1px 6px; margin-left:6px; vertical-align:2px; }
+
+  .empty { text-align:center; color:var(--muted); padding:60px 0; }
+  .how { margin-top:40px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 20px; color:var(--muted); font-size:14px; }
+  .how b { color:var(--text); }
+  .how code, .kbd { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; background:#0f1216; border:1px solid var(--line); padding:1px 6px; border-radius:5px; color:var(--text); font-size:13px; }
+  .how ol { margin:8px 0 0; padding-left:20px; }
+  footer { color:var(--dim); font-size:13px; text-align:center; padding:0 0 40px; }
+
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:#1f252e; border:1px solid var(--line2); padding:10px 16px; border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:.2s; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:640px) {
+    h1 { font-size:28px; }
+    .demo { grid-template-columns:52px 1fr; }
+    .thumb { width:52px; height:42px; font-size:11px; }
+    .actions { grid-column:1 / -1; }
+    .actions .btn { flex:1; justify-content:center; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Only popping au server · Demos</h1>
-  <p class="sub">GOTV demos from every map, uploaded automatically a few minutes after each map. To watch one, download it into your <code>csgo</code> folder and type <code>playdemo filename</code> in the console.</p>
-  <input id="q" type="search" placeholder="Filter by map or date…">
-  <div id="list"><p class="empty">Loading demos…</p></div>
-  <footer id="foot"></footer>
-</main>
+<header>
+  <div class="wrap hero">
+    <div>
+      <div class="tag"><span class="dot"></span>Auto-recorded</div>
+      <h1>Only popping au · Demos</h1>
+      <p class="lede">Every map played on the server is recorded and lands here a few minutes after it ends.</p>
+    </div>
+    <div class="server">
+      <div class="label">Server · Sydney</div>
+      <div class="addr" id="addr">51.161.219.145:27042</div>
+      <div class="btns">
+        <a class="btn primary" href="steam://connect/51.161.219.145:27042">Join server</a>
+        <button class="btn" data-copy="connect 51.161.219.145:27042">Copy connect</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="stats" id="stats">
+    <div class="stat"><div class="n" id="s-count">–</div><div class="l">Demos</div></div>
+    <div class="stat"><div class="n" id="s-size">–</div><div class="l">Total size</div></div>
+    <div class="stat"><div class="n" id="s-top">–</div><div class="l">Most played map</div></div>
+    <div class="stat"><div class="n" id="s-last">–</div><div class="l">Latest upload</div></div>
+  </section>
+
+  <div class="controls">
+    <input class="search" id="q" type="search" placeholder="Search by map, date or file name">
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <main id="list"><p class="empty">Loading demos…</p></main>
+
+  <section class="how">
+    <b>How to watch a demo</b>
+    <ol>
+      <li>Click <b>Download</b> and save the <code>.dem</code> file.</li>
+      <li>Move it into <code>steamapps\common\csgo legacy\csgo</code>.</li>
+      <li>Click <b>Copy command</b> next to the demo, open the console in game and paste it. <span class="kbd">Shift + F2</span> opens the demo controls.</li>
+    </ol>
+  </section>
+</div>
+
+<footer><p>Demos are stored in this repo's <a href="https://github.com/hoodpolicy/csgo-demos/releases">Releases</a>.</p></footer>
+<div class="toast" id="toast"></div>
+
 <script>
   const owner = location.hostname.split('.')[0];
   const repo = location.pathname.split('/').filter(Boolean)[0] || (owner + '.github.io');
   const list = document.getElementById('list');
-  let demos = [];
+  const MAP_COLORS = {
+    de_mirage:'#e8b04b', de_dust2:'#e3c58a', de_dust:'#d9b878', de_inferno:'#e0794f', de_nuke:'#7fc3e6',
+    de_overpass:'#8fcf8f', de_vertigo:'#9fb3ff', de_ancient:'#6fcf9f', de_anubis:'#e6c86a', de_train:'#b0b8c4',
+    de_cache:'#c9a3e6', de_cbble:'#c7a57e', de_office:'#9fb7c7', cs_office:'#9fb7c7', cs_italy:'#e69a8a'
+  };
+  let demos = [], activeMap = 'all';
 
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function mapOf(name) {
-    const m = name.match(/(de|cs|ar|dz|gd|aim|awp|fy|surf|bhop|kz)_[a-z0-9_]+?(?=-|_Jaspers|\.dem|$)/i);
-    return m ? m[0] : name.replace(/\.dem$/i, '');
+    const m = name.match(/(de|cs|ar|dz|gd|aim|awp|fy|surf|bhop|kz)_[a-z0-9]+(?:_[a-z0-9]+)*?(?=-|_Jaspers|\.dem|$)/i);
+    if (m) return m[0].toLowerCase();
+    const k = name.toLowerCase().match(/mirage|dust2|inferno|nuke|overpass|vertigo|ancient|anubis|train|cache/);
+    return k ? 'de_' + k[0] : 'other';
   }
-  function size(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.ceil(b / 1024) + ' KB'; }
+  function recordedAt(name, fallback) {
+    let m = name.match(/(20\d\d)-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)/) || name.match(/(20\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)/);
+    return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])).toISOString() : fallback;
+  }
+  function localDay(iso) {
+    const d = new Date(iso);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function colorOf(map) {
+    if (MAP_COLORS[map]) return MAP_COLORS[map];
+    let h = 0; for (const c of map) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return `hsl(${h} 55% 65%)`;
+  }
+  const size = b => b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.ceil(b / 1024) + ' KB';
+  function ago(iso) {
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    return Math.floor(s / 86400) + ' d ago';
+  }
+  function dayLabel(day) {
+    const d = new Date(day + 'T00:00:00');
+    const today = new Date(); today.setHours(0,0,0,0);
+    const diff = Math.round((today - d) / 86400000);
+    const nice = d.toLocaleDateString([], { weekday:'long', day:'numeric', month:'long' });
+    return diff === 0 ? ['Today', nice] : diff === 1 ? ['Yesterday', nice] : [nice, ''];
+  }
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast('Copied: ' + text); }
+    catch { prompt('Copy this:', text); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-copy]');
+    if (b) copy(b.dataset.copy);
+    const c = e.target.closest('.chip');
+    if (c) { activeMap = c.dataset.map; renderChips(); render(); }
+  });
+
+  function renderChips() {
+    const counts = {};
+    demos.forEach(d => counts[d.map] = (counts[d.map] || 0) + 1);
+    const maps = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    document.getElementById('chips').innerHTML =
+      `<button class="chip ${activeMap === 'all' ? 'on' : ''}" data-map="all">All · ${demos.length}</button>` +
+      maps.map(m => `<button class="chip ${activeMap === m ? 'on' : ''}" data-map="${esc(m)}">${esc(m)} · ${counts[m]}</button>`).join('');
+  }
 
   function render() {
-    const q = document.getElementById('q').value.toLowerCase();
-    const shown = demos.filter(d => (d.name + ' ' + d.day).toLowerCase().includes(q));
-    if (!shown.length) { list.innerHTML = '<p class="empty">No demos yet.</p>'; return; }
+    const q = document.getElementById('q').value.toLowerCase().trim();
+    const shown = demos.filter(d =>
+      (activeMap === 'all' || d.map === activeMap) &&
+      (!q || (d.name + ' ' + d.day + ' ' + d.map).toLowerCase().includes(q)));
+    if (!shown.length) {
+      list.innerHTML = `<p class="empty">${demos.length ? 'No demos match that search.' : 'No demos yet. Play a map and check back in a few minutes.'}</p>`;
+      return;
+    }
     let html = '', day = '';
     for (const d of shown) {
-      if (d.day !== day) { day = d.day; html += `<h2>${day}</h2>`; }
-      html += `<div class="row"><div class="name"><div class="map">${mapOf(d.name)}</div>
-        <div class="meta">${d.name} · ${size(d.size)} · ${new Date(d.date).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div></div>
-        <a class="dl" href="${d.url}">Download</a></div>`;
+      if (d.day !== day) {
+        day = d.day;
+        const [a, b] = dayLabel(day);
+        const n = shown.filter(x => x.day === day).length;
+        html += `<div class="day"><h2>${a}</h2><span>${b ? b + ' · ' : ''}${n} demo${n === 1 ? '' : 's'}</span></div>`;
+      }
+      const label = d.map === 'other' ? '?' : d.map.replace(/^(de|cs|ar|aim|awp|fy|gd|dz)_/, '').slice(0, 7).toUpperCase();
+      const isNew = Date.now() - new Date(d.uploaded) < 6 * 3600 * 1000;
+      const base = d.name.replace(/\.dem$/i, '');
+      html += `<div class="demo">
+        <div class="thumb" style="background:${colorOf(d.map)}">${esc(label)}</div>
+        <div class="info">
+          <div class="map">${esc(d.map)}${isNew ? '<span class="new">NEW</span>' : ''}</div>
+          <div class="meta"><span>${new Date(d.date).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}</span><span>${size(d.size)}</span><span>${d.downloads} download${d.downloads === 1 ? '' : 's'}</span></div>
+          <div class="file">${esc(d.name)}</div>
+        </div>
+        <div class="actions">
+          <button class="btn" data-copy="playdemo ${esc(base)}">Copy command</button>
+          <a class="btn primary" href="${esc(d.url)}">Download</a>
+        </div>
+      </div>`;
     }
     list.innerHTML = html;
+  }
+
+  function renderStats() {
+    const total = demos.reduce((s, d) => s + d.size, 0);
+    const counts = {};
+    demos.forEach(d => counts[d.map] = (counts[d.map] || 0) + 1);
+    const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    document.getElementById('s-count').textContent = demos.length;
+    document.getElementById('s-size').textContent = demos.length ? size(total) : '0 KB';
+    document.getElementById('s-top').textContent = top ? top.replace(/^(de|cs)_/, '') : '–';
+    document.getElementById('s-last').textContent = demos.length ? ago(demos.reduce((a, d) => d.uploaded > a ? d.uploaded : a, '')) : '–';
   }
 
   async function load() {
@@ -71,15 +256,15 @@
       }
       for (const rel of all) {
         if (!rel.tag_name.startsWith('demos-')) continue;
-        const day = rel.tag_name.slice(6);
-        for (const a of rel.assets)
-          demos.push({ name: a.name, size: a.size, url: a.browser_download_url, date: a.created_at, day });
+        for (const a of rel.assets) {
+          const rec = recordedAt(a.name, a.created_at);
+          demos.push({ name:a.name, size:a.size, url:a.browser_download_url, date:rec, uploaded:a.created_at, day:localDay(rec), map:mapOf(a.name), downloads:a.download_count || 0 });
+        }
       }
-      demos.sort((a, b) => b.day.localeCompare(a.day) || b.date.localeCompare(a.date));
-      document.getElementById('foot').textContent = `${demos.length} demo(s)`;
-      render();
+      demos.sort((a, b) => b.date.localeCompare(a.date));
+      renderStats(); renderChips(); render();
     } catch (e) {
-      list.innerHTML = '<p class="empty">Could not load the demo list right now. Try again in a minute.</p>';
+      list.innerHTML = '<p class="empty">Couldn\'t load the demo list right now. Refresh in a minute.</p>';
     }
   }
   document.getElementById('q').addEventListener('input', render);
