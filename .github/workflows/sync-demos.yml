@@ -1,11 +1,11 @@
 name: Sync demos from server
 
-# Runs every hour (and whenever you press "Run workflow" on the Actions tab).
+# Runs every 5 minutes (and whenever you press "Run workflow" on the Actions tab).
 # Downloads finished GOTV demos from the ZAP server, uploads them to this repo's
 # Releases, then deletes them from the server so it never fills up.
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -33,11 +33,11 @@ jobs:
           LFTP_PASSWORD: ${{ secrets.ZAP_SFTP_PASSWORD }}
         run: |
           mkdir -p incoming
-          # --older-than skips the demo that is still being recorded
+          # --older-than skips the demo that is still being recorded (it changes every second)
           lftp -p "$SFTP_PORT" -u "$SFTP_USER" --env-password "sftp://$SFTP_HOST" -e "
             set sftp:auto-confirm yes;
             set net:max-retries 2;
-            mirror --older-than=now-15minutes --no-recursion --include-glob '*.dem' '$DEMO_PATH' incoming;
+            mirror --older-than=now-3minutes --no-recursion --include-glob '*.dem' '$DEMO_PATH' incoming;
             bye"
           ls -la incoming
 
