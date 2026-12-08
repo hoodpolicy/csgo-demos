@@ -41,11 +41,11 @@ jobs:
         run: |
           [[ "$MIN_AGE" =~ ^[0-9]{1,4}(seconds|minutes)$ ]] || MIN_AGE=3minutes
           mkdir -p incoming
-          # --older-than skips the demo that is still being recorded (it changes every second)
+          # rec_*.dem = still being recorded (the server renames it to demo_ when the map ends)
           lftp -p "$SFTP_PORT" -u "$SFTP_USER" --env-password "sftp://$SFTP_HOST" -e "
             set sftp:auto-confirm yes;
             set net:max-retries 2;
-            mirror --older-than=now-$MIN_AGE --no-recursion --include-glob '*.dem' '$DEMO_PATH' incoming;
+            mirror --older-than=now-$MIN_AGE --no-recursion --include-glob '*.dem' --exclude-glob 'rec_*' '$DEMO_PATH' incoming;
             bye"
           ls -la incoming
 
